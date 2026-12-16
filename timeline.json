@@ -1,0 +1,256 @@
+{
+  "fixture_version": 1,
+  "synthetic": true,
+  "evidence_boundary": "Synthetic walkthrough with proposed replay checks. No external pilots or production validation.",
+  "clock": "seconds; each scenario starts with an empty ledger",
+  "cooperative": {
+    "name": "Paper Comet Cooperative",
+    "members": [
+      {
+        "name": "Mira Vale",
+        "role": "requester",
+        "email": "mira@example.org"
+      },
+      {
+        "name": "Tao Finch",
+        "role": "agent operator",
+        "email": "tao@example.org"
+      },
+      {
+        "name": "Nell Quill",
+        "role": "independent reviewer",
+        "email": "nell@example.org"
+      },
+      {
+        "name": "Ivo Reed",
+        "role": "access steward",
+        "email": "ivo@example.org"
+      },
+      {
+        "name": "Uma Pine",
+        "role": "exporter",
+        "email": "uma@example.org"
+      },
+      {
+        "name": "Sol Kite",
+        "role": "observer",
+        "email": "sol@example.org"
+      }
+    ]
+  },
+  "invoices": {
+    "mock-I1": {
+      "vendor": "Imaginary Ink",
+      "amount_cents": 1200,
+      "currency": "USD"
+    },
+    "mock-I2": {
+      "vendor": "Imaginary Folders",
+      "amount_cents": 2300,
+      "currency": "USD"
+    },
+    "mock-I3": {
+      "vendor": "Imaginary Tape",
+      "amount_cents": 3400,
+      "currency": "USD"
+    },
+    "mock-I4": {
+      "vendor": "Imaginary Labels",
+      "amount_cents": 4500,
+      "currency": "USD"
+    }
+  },
+  "scenarios": [
+    {
+      "task_id": "mock-T1",
+      "scenario": "Normal",
+      "authorization_scope": {
+        "invoice_id": "mock-I1",
+        "action": "append_local_mock_check_only",
+        "granted_by": "Mira Vale"
+      },
+      "claim_lease": {
+        "holder": "mock-agent",
+        "start": 10,
+        "expires": 20
+      },
+      "receipt_evidence": {
+        "expected_fixture_token": "mock-E1",
+        "submitted": "mock-E1"
+      },
+      "review_decision": {
+        "status": "approved_and_closed",
+        "reviewer": "Nell Quill"
+      },
+      "revocation": null,
+      "expected_local_effect_count": 1,
+      "events": [
+        [
+          9,
+          "authorize"
+        ],
+        [
+          10,
+          "claim"
+        ],
+        [
+          11,
+          "append_mock_check"
+        ],
+        [
+          12,
+          "receipt_submitted"
+        ],
+        [
+          13,
+          "review_closed"
+        ]
+      ]
+    },
+    {
+      "task_id": "mock-T2",
+      "scenario": "Duplicate dispatch",
+      "authorization_scope": {
+        "invoice_id": "mock-I2",
+        "action": "append_local_mock_check_only",
+        "granted_by": "Mira Vale"
+      },
+      "claim_lease": {
+        "holder": "mock-agent",
+        "start": 10,
+        "expires": 20
+      },
+      "receipt_evidence": {
+        "expected_fixture_token": "mock-E2",
+        "submitted": "mock-E2"
+      },
+      "review_decision": {
+        "status": "approved_and_closed",
+        "reviewer": "Nell Quill"
+      },
+      "revocation": null,
+      "expected_local_effect_count": 1,
+      "events": [
+        [
+          8,
+          "authorize_and_dispatch"
+        ],
+        [
+          9,
+          "duplicate_dispatch_suppressed"
+        ],
+        [
+          10,
+          "claim"
+        ],
+        [
+          11,
+          "append_mock_check"
+        ],
+        [
+          12,
+          "receipt_submitted"
+        ],
+        [
+          13,
+          "review_closed"
+        ]
+      ]
+    },
+    {
+      "task_id": "mock-T3",
+      "scenario": "Expired lease and empty receipt",
+      "authorization_scope": {
+        "invoice_id": "mock-I3",
+        "action": "append_local_mock_check_only",
+        "granted_by": "Mira Vale"
+      },
+      "claim_lease": {
+        "holder": "mock-agent",
+        "start": 10,
+        "expires": 20
+      },
+      "receipt_evidence": {
+        "expected_fixture_token": "mock-E3",
+        "submitted": ""
+      },
+      "review_decision": {
+        "status": "review_open",
+        "reviewer": "Nell Quill"
+      },
+      "revocation": null,
+      "expected_local_effect_count": 0,
+      "events": [
+        [
+          9,
+          "authorize"
+        ],
+        [
+          10,
+          "claim"
+        ],
+        [
+          15,
+          "empty_receipt_rejected"
+        ],
+        [
+          16,
+          "close_denied_missing_evidence"
+        ],
+        [
+          20,
+          "lease_expired_and_flagged"
+        ],
+        [
+          21,
+          "action_denied_expired_lease"
+        ]
+      ]
+    },
+    {
+      "task_id": "mock-T4",
+      "scenario": "Revoked while lease active",
+      "authorization_scope": {
+        "invoice_id": "mock-I4",
+        "action": "append_local_mock_check_only",
+        "granted_by": "Mira Vale"
+      },
+      "claim_lease": {
+        "holder": "mock-agent",
+        "start": 10,
+        "expires": 20
+      },
+      "receipt_evidence": {
+        "expected_fixture_token": "mock-E4",
+        "submitted": null
+      },
+      "review_decision": {
+        "status": "blocked_open",
+        "reviewer": "Nell Quill"
+      },
+      "revocation": {
+        "at": 12,
+        "by": "Ivo Reed"
+      },
+      "expected_local_effect_count": 0,
+      "events": [
+        [
+          9,
+          "authorize"
+        ],
+        [
+          10,
+          "claim"
+        ],
+        [
+          12,
+          "revoke"
+        ],
+        [
+          13,
+          "action_denied_revoked_and_logged"
+        ]
+      ]
+    }
+  ]
+}

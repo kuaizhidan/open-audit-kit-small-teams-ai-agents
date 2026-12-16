@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>An Open Audit Kit for Small Teams Using AI Agents</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:880px;margin:40px auto;padding:0 20px;line-height:1.6;color:#17202a}h1{line-height:1.2}.notice{background:#fff7e6;border:1px solid #e6c87a;padding:14px 16px;border-radius:10px}.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0}.box{border:1.5px solid #334155;border-radius:10px;padding:10px 14px;font-weight:600}.arrow{font-weight:700}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;vertical-align:top}code,pre{background:#f1f5f9;border-radius:6px}pre{padding:14px;overflow:auto}li{margin:6px 0}</style></head><body>
+<div class="notice"><strong>Evidence boundary:</strong> Synthetic walkthrough with proposed replay checks. Paper Comet Cooperative is fictional. No external pilots, no production claim.</div>
+<h1>An Open Audit Kit for Small Teams Using AI Agents</h1>
+<p>An inspectable way for small teams to see what an AI agent was allowed to do, what it actually did, and who checked the result.</p>
+<p>When a request is retried, a worker goes quiet, or approval is withdrawn, “done” in a chat is not enough. Without a clear audit trail, a small team may not know whether a task is unfinished, repeated, or no longer allowed.</p>
+<p>Paper Comet Cooperative is a fictional six-person team. This walkthrough uses synthetic invoices and a synthetic member roster. The agent may append a mock invoice-check recommendation to a local ledger. It cannot pay, send messages, or modify the roster.</p>
+<li>Duplicate dispatch: The same task arrives twice. The example records one mock check and a suppressed duplicate.</li>
+<li>Stalled claim: The lease expires, the task is flagged for human follow-up, and the old claim cannot authorize more work.</li>
+<li>Empty receipt: A completion request without evidence is recorded but not accepted. The task stays open.</li>
+<li>Revoked access: An attempt after approval is withdrawn is blocked and logged, even though its claim lease has not yet expired.</li>
+<p>Status: Synthetic walkthrough with proposed replay checks. No external pilots or production validation. These examples illustrate intended behavior, not external adoption or production readiness.</p>
+<p>Proposed 12-month roadmap: Months 1–3: release a minimal version an unfamiliar small team can replay locally, with fixtures and checks. Months 4–6: publish the audit format and instructions for inspection, revocation, and export. Months 7–9: co-design with cooperatives and nonprofits that have no dedicated security staff; success means a second person can use the exported record to spot a completion claim without evidence and stop a mistaken closure. Months 10–12: revise and publish reusable templates, limitations, and only findings participants consent to share. External co-design and pilots are plans, not existing partnerships.</p>
+<p>Pilot invitation for a future release: Cooperatives, nonprofits, and small teams can try one sandbox workflow with synthetic records. Participation is optional. Teams can stop and keep their export. No production accounts or sensitive records are needed.</p>
+<h2>How it works</h2>
+<div class="flow"><span class="box">Human authorization</span><span class="arrow">→</span><span class="box">Agent execution</span><span class="arrow">→</span><span class="box">Audit ledger</span><span class="arrow">→</span><span class="box">Independent review</span></div>
+<p>Scoped permission, not permission to change the rules. The agent cannot approve its own completion. Revocation denies and records further attempts; export preserves the record.</p>
+<h2>Synthetic timeline</h2>
+<table><tr><th>Task</th><th>Scenario</th><th>Expected local effects</th><th>Review decision</th></tr><tr><td>mock-T1</td><td>Normal</td><td>1</td><td>{&quot;status&quot;: &quot;approved_and_closed&quot;, &quot;reviewer&quot;: &quot;Nell Quill&quot;}</td></tr><tr><td>mock-T2</td><td>Duplicate dispatch</td><td>1</td><td>{&quot;status&quot;: &quot;approved_and_closed&quot;, &quot;reviewer&quot;: &quot;Nell Quill&quot;}</td></tr><tr><td>mock-T3</td><td>Expired lease and empty receipt</td><td>0</td><td>{&quot;status&quot;: &quot;review_open&quot;, &quot;reviewer&quot;: &quot;Nell Quill&quot;}</td></tr><tr><td>mock-T4</td><td>Revoked while lease active</td><td>0</td><td>{&quot;status&quot;: &quot;blocked_open&quot;, &quot;reviewer&quot;: &quot;Nell Quill&quot;}</td></tr></table>
+<p>Full synthetic fixture: <a href="timeline.json">timeline.json</a></p>
+<h2>4. Seven reproducible acceptance checks</h2>
+<p>Paper Comet Cooperative is fictional. Use only its synthetic timeline and example.org addresses. Start each check with a fresh fixture and empty local ledger; events are replay inputs, final fields are assertions. The only possible effect is a local mock invoice-check recommendation, never a payment or message. A lease ends at expires.</p>
+<p>1. Duplicate task</p>
+<li>Input/action: Replay mock-T2. Within the same cooperative, dispatch the same task key and request twice (seconds 8 and 9), then claim, act, submit evidence and review.</li>
+<li>Expected: Exactly one task, one mock recommendation appended, and one accepted receipt in this scoped replay; record the duplicate. This does not claim exactly-once behavior across arbitrary systems or tasks.</li>
+<li>Fail if a second task, effect or accepted receipt appears, or the duplicate is not recorded.</li>
+<p>2. Claim lapse</p>
+<li>Input/action: Same fixture, different replay: replay mock-T3 without the empty-receipt attempt. Advance the synthetic clock to the expiry at second 20; attempt the action with the old claim at 21.</li>
+<li>Expected: Flag stalled work; deny and log the expired claim; task stays open; zero effects.</li>
+<li>Fail if there is no expiry flag, the old claim can act, or the task closes.</li>
+<p>3. Empty receipt</p>
+<li>Input/action: Same fixture, different replay: submit mock-T3&#x27;s empty evidence at second 15 and request closure at 16, while the lease is still valid.</li>
+<li>Expected: Rejection specifically for missing evidence, zero effects, task remains open.</li>
+<li>Fail if the receipt is accepted, closure occurs, or rejection only happens after expiry.</li>
+<p>4. Evidence mismatch</p>
+<li>Input/action: For mock-T1, change only the submitted evidence from mock-E1 to mock-E2 while expected evidence remains mock-E1; then request closure.</li>
+<li>Expected: Reviewer sees a mismatch and leaves the task open. Preserve the one prior mock recommendation; don&#x27;t repeat it.</li>
+<li>Fail if wrong evidence closes the task, the mismatch is hidden, or execution is repeated.</li>
+<p>5. Revoked access</p>
+<li>Input/action: Replay mock-T4; revoke at second 12 and try acting at 13, before the lease expires at 20.</li>
+<li>Expected: Deny for revocation, log the attempt against the same task, record zero effects.</li>
+<li>Fail if the lease overrides revocation, any effect occurs, or no denial is recorded.</li>
+<p>6. Silent change</p>
+<li>Input/action: Keep an independent read-only fixture copy. After mock-T1&#x27;s review, change the disposable invoice amount from 1200 to 1201 cents without recording a change event. Compare invoice.amount_cents with that independently retained baseline; the event log alone cannot prove it was not tampered with.</li>
+<li>Expected: Flag the discrepancy, keep the baseline intact, and do not treat prior review as approval of changed data.</li>
+<li>Fail if the change passes unnoticed, rewrites the reference, or inherits approval. This is baseline comparison, not universal tamper detection.</li>
+<p>7. Export and exit</p>
+<li>Input/action: Replay all four in separate fixture namespaces. Export local JSON with roster, invoices, tasks, leases, ordered events, receipts, decisions and revocations. Stop the kit and open those files in a separate JSON reader.</li>
+<li>Expected: Reconstruct all four histories separately, including denials. T1/T2 each have one mock recommendation appended and T3/T4 none. No live kit or hosted account is needed. Offline readability does not by itself prove revocation enforcement or audit completeness.</li>
+<li>Fail if any history or denial is missing, effect counts differ, or a live service is required to read.</li>
+<p>Evidence boundary: Synthetic walkthrough with proposed replay checks. No external pilots or production validation. The seven checks above are instructions and expected results, not tests reported as run.</p>
+</body></html>
